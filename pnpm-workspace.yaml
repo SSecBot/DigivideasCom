@@ -1,2 +1,6 @@
 allowBuilds:
   esbuild: true
+# Security: lift transitive copies (e.g. the postcss bundled with next) above known-vulnerable versions
+overrides:
+  postcss: 8.5.35
+  source-map-js: ^1.2.2
