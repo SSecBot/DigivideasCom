@@ -11,13 +11,15 @@ import { getClientIp, isSameOrigin, jsonError, readJsonBody } from "@/lib/server
 
 const MAX_ATTEMPTS = 5;
 const WINDOW_MS = 15 * 60 * 1000;
+// Safety net against distributed guessing only: kept high so a handful of bots cannot lock the real admin out.
+const GLOBAL_MAX_ATTEMPTS = 200;
 
 export async function POST(request: NextRequest) {
   if (!isSameOrigin(request)) return jsonError("Geçersiz istek kaynağı", 403);
 
   const limiterKey = `login:${getClientIp(request)}`;
   // A global cap as well: X-Forwarded-For can be spoofed when no proxy overwrites it.
-  const globalLimit = rateLimit("login:global", MAX_ATTEMPTS * 6, WINDOW_MS);
+  const globalLimit = rateLimit("login:global", GLOBAL_MAX_ATTEMPTS, WINDOW_MS);
   const limit = globalLimit.allowed ? rateLimit(limiterKey, MAX_ATTEMPTS, WINDOW_MS) : globalLimit;
   if (!limit.allowed) {
     return jsonError(
